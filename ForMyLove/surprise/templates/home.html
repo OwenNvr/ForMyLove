@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+html, body {
+    margin:0; padding:0;
+    width:100%; height:100%;
+    overflow:hidden;
+    font-family: Arial, sans-serif;
+}
+
+/* ================= HERO FULLSCREEN ================= */
+.hero {
+    width:100vw;
+    height:100vh;
+    position:relative;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    text-align:center;
+    overflow:hidden;
+}
+
+/* ================= DEGRADÉ ANIMÉ ================= */
+@keyframes gradientAnim {
+    0% { background-position:0% 50%; }
+    50% { background-position:100% 50%; }
+    100% { background-position:0% 50%; }
+}
+.hero::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    background: linear-gradient(135deg,#ffecd2,#fcb69f,#ff6b81,#ffecd2);
+    background-size: 600% 600%;
+    animation: gradientAnim 20s ease infinite;
+    z-index:0;
+}
+
+/* ================= PARTICULES ================= */
+.particle {
+    position:absolute;
+    width:2px; height:2px;
+    background:white;
+    opacity:0.8;
+    border-radius:50%;
+    pointer-events:none;
+    animation: particleMove linear infinite;
+}
+@keyframes particleMove {
+    0% { transform: translateY(0px); }
+    100% { transform: translateY(100vh); }
+}
+
+/* ================= TITRES ================= */
+.hero h1 {
+    font-size: clamp(3rem, 7vw, 6rem);
+    font-weight:900;
+    color:#7a1f4a;
+    letter-spacing:-2px;
+    margin-bottom:20px;
+    z-index:2;
+}
+.hero p {
+    font-size:1.4rem;
+    color:#4a4a4a;
+    margin-bottom:50px;
+    z-index:2;
+}
+
+/* ================= BOUTONS ================= */
+.links {
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:25px;
+    max-width:1000px;
+    z-index:2;
+}
+.link-card {
+    padding:20px 35px;
+    border-radius:40px;
+    background: rgba(255,255,255,0.6);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    font-weight:600;
+    color:#7a1f4a;
+    text-decoration:none;
+    transition:0.4s;
+}
+.link-card:hover {
+    transform: translateY(-6px) scale(1.05);
+    box-shadow:0 25px 60px rgba(0,0,0,0.25);
+}
+
+/* ================= ANIMAUX ================= */
+.animal {
+    position:absolute;
+    font-size:45px;
+    opacity:0;
+    pointer-events:none;
+    z-index:1;
+    transition: transform 0.2s;
+}
+
+/* apparition progressive */
+.animal.show {
+    opacity:0.8;
+    transition: opacity 2s ease;
+}
+
+/* direction aléatoire */
+@keyframes fromLeftToRight {
+    0% { transform: translateX(-120vw); }
+    100% { transform: translateX(120vw); }
+}
+@keyframes fromRightToLeft {
+    0% { transform: translateX(120vw); }
+    100% { transform: translateX(-120vw); }
+}
+@keyframes floatSoft {
+    from { transform: translateY(0px); }
+    to { transform: translateY(-30px); }
+}
+@keyframes snakeMove {
+    0% { transform: translateX(-120vw) rotate(0deg); }
+    25% { transform: translateX(-60vw) rotate(10deg); }
+    50% { transform: translateX(0vw) rotate(-10deg); }
+    75% { transform: translateX(60vw) rotate(10deg); }
+    100% { transform: translateX(120vw) rotate(0deg); }
+}
+/* ================= EASTER EGG ================= */
+
+
+/* Loutres flottent doucement */
+.otter {
+    animation: floatSoft 18s infinite alternate ease-in-out;
+}
+
+/* Œuf plus lent pour cliquer facilement */
+.egg {
+    font-size:40px;
+    position:absolute;
+    bottom:40px;
+    cursor:pointer;
+    z-index:2;
+    animation: fromLeftToRight 25s linear infinite; /* + lent que 14s */
+}
+
+
+/* message secret */
+.secret-message {
+    position:fixed;
+    inset:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(15px);
+    color:white;
+    font-size:2rem;
+    opacity:0;
+    pointer-events:none;
+    transition:0.6s;
+    z-index:10;
+}
+.secret-message.show {
+    opacity:1;
+    pointer-events:all;
+}
+
+/* lumière qui suit la souris */
+.cursor-light {
+    position:absolute;
+    width:150px; height:150px;
+    background: radial-gradient(circle, rgba(255,255,255,0.3), transparent 70%);
+    pointer-events:none;
+    z-index:3;
+}
+</style>
+
+<div class="hero">
+
+    <!-- PARTICULES -->
+    <!-- JS ajoutera ici -->
+
+    <!-- ANIMAUX -->
+    <div class="animal otter">🦦</div>
+    <div class="animal otter" style="font-size:60px;">🦦</div>
+    <div class="animal croc">🐊</div>
+    <div class="animal shark">🦈</div>
+    <div class="animal dino">🦖</div>
+    <div class="animal pelican">🐦</div>
+    <div class="animal snake">🐍</div>
+    <div class="animal dragon">🐉</div>
+    <div class="animal shrimp">🦐</div>
+
+    <h1>Joyeux 5 ans ❤️</h1>
+    <p>Il y a 5 surprises qui t'attendent pour nos 5 ans.</p>
+
+    <div class="links">
+        <a href="/timeline/" class="link-card">O</a>
+        <a href="/future/" class="link-card">N</a>
+        <a href="/memory/" class="link-card">+</a>
+        <a href="/quiz/" class="link-card">A</a>
+        <a href="/letter/" class="link-card">N</a>
+    </div>
+
+    <div class="egg" id="egg">🥚</div>
+    <div class="cursor-light" id="cursorLight"></div>
+</div>
+
+<div class="secret-message" id="secret">
+    ❤️ Tu as trouvé un secret… Je t'aime infiniment ❤️
+</div>
+
+<script>
+// ================= PARTICULES =================
+for(let i=0;i<100;i++){
+    let p = document.createElement("div");
+    p.className="particle";
+    p.style.left=Math.random()*100+"vw";
+    p.style.top=Math.random()*100+"vh";
+    p.style.animationDuration=(5+Math.random()*15)+"s";
+    p.style.width=(1+Math.random()*2)+"px";
+    p.style.height=(1+Math.random()*2)+"px";
+    document.querySelector(".hero").appendChild(p);
+}
+
+// ================= ANIMAUX =================
+const animals = document.querySelectorAll(".animal");
+animals.forEach(a=>{
+    // apparition progressive
+    setTimeout(()=>a.classList.add("show"), Math.random()*2000);
+
+    // hauteur aléatoire (hors loutres flottantes)
+    if(!a.classList.contains("otter")) {
+        a.style.top = (10 + Math.random()*70) + "%"; // de 10% à 80%
+    }
+
+    // animation aléatoire gauche/droite
+    const dur = 15+Math.random()*30;
+    if(Math.random()>0.5) {
+        a.style.animation=`fromLeftToRight ${dur}s linear infinite`;
+    } else {
+        a.style.animation=`fromRightToLeft ${dur}s linear infinite`;
+    }
+
+    // interaction souris : évite la souris
+    document.addEventListener("mousemove",(e)=>{
+        const rect = a.getBoundingClientRect();
+        const dx = e.clientX - (rect.left+rect.width/2);
+        const dy = e.clientY - (rect.top+rect.height/2);
+        const dist = Math.sqrt(dx*dx+dy*dy);
+        if(dist<100) {
+            a.style.transform=`translate(${dx*-0.5}px,${dy*-0.5}px)`;
+        }
+    });
+});
+
+
+// ================= LOUTRES SCROLL =================
+window.addEventListener("scroll",()=>{
+    animals.forEach(a=>{
+        if(a.textContent.includes("🦦")){
+            const offset = window.scrollY*0.1;
+            a.style.bottom=`${15+offset}px`;
+        }
+    });
+});
+
+// ================= ŒUF =================
+const egg = document.getElementById("egg");
+egg.style.animation = "fromLeftToRight 14s linear infinite";
+egg.addEventListener("click",()=>{
+    document.getElementById("secret").classList.add("show");
+});
+
+// ================= MESSAGE SECRET =================
+const secret = document.getElementById("secret");
+secret.addEventListener("click",()=>secret.classList.remove("show"));
+
+// ================= LUMIÈRE SUIVANT SOURIS =================
+const light = document.getElementById("cursorLight");
+document.addEventListener("mousemove",(e)=>{
+    light.style.left = (e.clientX-75)+"px";
+    light.style.top = (e.clientY-75)+"px";
+});
+
+// ================= DRAGON CRACHE FEU =================
+const dragon = Array.from(animals).find(a=>a.textContent.includes("🐉"));
+dragon.addEventListener("click",()=>{
+    const fire = document.createElement("div");
+    fire.textContent="🔥";
+    fire.style.position="absolute";
+    const rect = dragon.getBoundingClientRect();
+    fire.style.left = rect.left+30+"px";
+    fire.style.top = rect.top+20+"px";
+    fire.style.fontSize="40px";
+    fire.style.zIndex="5";
+    document.body.appendChild(fire);
+    setTimeout(()=>fire.remove(),1000);
+});
+</script>
+
+{% endblock %}

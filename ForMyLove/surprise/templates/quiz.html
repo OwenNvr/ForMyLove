@@ -1,0 +1,904 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+/* ==== LAYOUT FULL SCREEN ==== */
+body, html {
+    margin:0; padding:0;
+    height:100%;
+    font-family: system-ui;
+    background: linear-gradient(135deg,#f5e6e8,#fdf7ea);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.quiz-wrapper{
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+.quiz-card{
+    width:100%;
+    max-width:600px;
+    background: rgba(255,255,255,0.65);
+    backdrop-filter: blur(8px);
+    border-radius:25px;
+    padding:35px;
+    box-shadow:0 20px 60px rgba(0,0,0,.25);
+    text-align:center;
+    position:relative;
+}
+
+.quiz-gif{
+    width:180px;
+    height:180px;
+    object-fit:cover;
+    border-radius:18px;
+    margin-bottom:15px;
+}
+
+.choice{
+    width:100%;
+    margin:10px 0;
+    padding:14px;
+    border:none;
+    border-radius:15px;
+    background:#ff6b81;
+    color:white;
+    font-weight:bold;
+    transition:.2s;
+    cursor:pointer;
+}
+
+.choice:hover{
+    transform:scale(1.05);
+}
+
+input{
+    width:100%;
+    padding:12px;
+    border-radius:12px;
+    border:1px solid #ffc2cc;
+    text-align:center;
+}
+
+.comment{
+    margin-top:12px;
+    font-style:italic;
+    color:#ff6b81;
+    min-height:22px;
+}
+
+/* ==== PROGRESS BAR ==== */
+.progress{
+    height:10px;
+    margin-bottom:15px;
+    background:#f2f2f2;
+    border-radius:6px;
+    overflow:hidden;
+}
+
+.progress-bar{
+    height:100%;
+    background:#ff6b81;
+    transition: width 0.3s;
+}
+
+/* ==== SLIDER ==== */
+.slider-container{
+    margin:15px 0;
+}
+
+/* ==== TAP & HOLD ==== */
+.tap-hold{
+    padding:25px;
+    background:#ff6b81;
+    border-radius:18px;
+    color:white;
+    font-weight:bold;
+    margin:15px 0;
+    user-select:none;
+    cursor:pointer;
+    transition:transform 0.2s;
+}
+
+.tap-hold:active{
+    transform:scale(0.95);
+}
+
+/* ==== RESULTAT ==== */
+#result-final{
+    font-size:24px;
+    font-weight:bold;
+    margin-top:15px;
+    color:#ff6b81;
+}
+
+.timer-bar{
+    height:8px;
+    background:#ddd;
+    border-radius:6px;
+    overflow:hidden;
+    margin:10px 0 15px 0;
+}
+
+.timer-progress{
+    height:100%;
+    background:#ff4757;
+    width:100%;
+    transition: width linear;
+}
+
+/* ==== CODE SECRET ==== */
+
+.code-display{
+    font-size:28px;
+    letter-spacing:8px;
+    margin:15px 0;
+    font-weight:bold;
+}
+
+.keypad{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:12px;
+    margin-top:15px;
+}
+
+.key{
+    padding:18px;
+    font-size:20px;
+    border-radius:15px;
+    border:none;
+    background:#ff6b81;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.key:hover{
+    transform:scale(1.05);
+}
+
+.key.clear{
+    background:#6c757d;
+}
+
+.key.validate{
+    background:#28a745;
+    grid-column: span 3;
+}
+
+
+/* Bouton retour */
+.retour {
+    position:fixed;
+    top:20px;
+    left:20px;
+    z-index:10;
+}
+
+.retour button {
+    border-radius: 30px;
+    padding:10px 20px;
+    border:none;
+    background: rgba(255,255,255,0.6);
+    color:#b83260;
+    font-weight:600;
+}
+
+.retour button:hover {
+    transform: scale(1.05);
+}
+
+</style>
+
+<a href="/" class="retour">
+    <button type="button" class="btn btn-danger btn-lg shadow">
+        Retour
+    </button>
+</a>
+
+<div class="quiz-wrapper">
+    <div class="quiz-card">
+
+        <div class="score">❤️ Score : <span id="score">0</span></div>
+        <div class="progress"><div id="bar" class="progress-bar"></div></div>
+
+        <img id="gif" class="quiz-gif">
+
+        <h2 id="question"></h2>
+
+        <div id="choices"></div>
+
+        <div class="comment" id="comment"></div>
+
+        <button id="nextBtn" class="choice mt-3" disabled>Suivant →</button>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+let score=0;
+let index=0;
+let answered=false;
+
+const scoreEl=document.getElementById("score");
+const comment=document.getElementById("comment");
+const qEl=document.getElementById("question");
+const cEl=document.getElementById("choices");
+const next=document.getElementById("nextBtn");
+const bar=document.getElementById("bar");
+const gif=document.getElementById("gif");
+
+/* ========= QUESTIONS ========= */
+const questions = [
+{
+    type:"loveTrap",
+    gif:"https://media.giphy.com/media/MDJ9IbxxvDUQM/giphy.gif",
+    q:"Tu m’aimes ? ❤️"
+},
+{
+    type:"qcm",
+    gif:"https://media.giphy.com/media/3oriO0OEd9QIDdllqo/giphy.gif",
+    q:"Mon activité préférée ?",
+    answers:[
+        {t:"Passer du temps avec toi ❤️", c:true},
+        {t:"Passer du temps à dormir", c:false},
+        {t:"Passer du temps dehors", c:false}
+    ]
+},
+{
+    type:"slider",
+    gif:"https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif",
+    q:"A quel point m'aimes-tu ?",
+    min:0, max:100
+},
+{
+    type:"ranking",
+    gif:"https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif",
+    q:"Remets dans l'ordre nos voyages",
+    items:[
+        "Rennes",
+        "Italie",
+        "Canada",
+        "Espagne",
+        "La Rochelle",
+        "Thaïlande",
+        "Corée du Sud",
+        "Colmar/Strasbourg",
+        "Châteaux de la Loire",
+        "Islande",
+        "Copenhague",
+        "Suède (Laponie)"
+    ]
+},
+{
+    type:"timedQcm",
+    gif:"https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif",
+    q:"Qu'est-ce que tu portais la première fois que je t'ai vue ?",
+    time:4,
+    answers:[
+        {t:"Une robe noire", c:false},
+        {t:"Un sweat gris", c:false},
+        {t:"Une veste et un jean bleu", c:true},
+        {t:"Une jupe rouge", c:false}
+    ]
+},
+{
+    type:"rapidTrueFalse",
+    gif:"https://media.giphy.com/media/l0MYGbZTW3c6Rk8I0/giphy.gif",
+    q:"Vrai ou Faux en 10s ⚡",
+    time:10,
+    statements:[
+        {
+            t:"Le 16 Février 2026 ça fera exactement 1826 jours qu'on sera ensemble",
+            c:true
+        },
+        {
+            t:"Le premier jour où on est sorti ensemble, je t'ai tenu la main avec celle de gauche",
+            c:false
+        },
+        {
+            t:"Notre premier restaurant en date était la Pizzaria Popolare",
+            c:true
+        }
+    ]
+},
+{
+    type:"secretCode",
+    gif:"https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif",
+    q:"Entre le code secret 🔐",
+    code:"1602"
+},
+{
+    type:"heartLock",
+    gif:"https://media.giphy.com/media/3oriO0OEd9QIDdllqo/giphy.gif",
+    q:"Qu’est-ce qui ouvre mon cœur ? 🔐",
+    answers:[
+        {t:"Ton sourire", c:false},
+        {t:"Ton regard", c:false},
+        {t:"Ta sincérité", c:false},
+        {t:"Toi, entièrement ❤️", c:true}
+    ]
+}
+
+];
+
+/* ========= RENDER ========= */
+function render(){
+    answered=false;
+    next.disabled=true;
+    comment.innerText="";
+    cEl.innerHTML="";
+    gif.style.display="block";
+
+    const q=questions[index];
+    gif.src=q.gif;
+    qEl.innerText=q.q;
+    bar.style.width=(index/questions.length*100)+"%";
+
+    if(q.type==="qcm") renderQCM(q);
+    else if(q.type==="loveTrap") renderLoveTrap();
+    else if(q.type==="slider") renderSlider(q);
+    else if(q.type==="ranking") renderRanking(q);
+    else if(q.type==="timedQcm") renderTimedQcm(q);
+    else if(q.type==="rapidTrueFalse") renderRapidTrueFalse(q);
+    else if(q.type==="secretCode") renderSecretCode(q);
+    else if(q.type==="heartLock") renderHeartLock(q);
+
+
+
+
+}
+
+/* ========= QCM ========= */
+function renderQCM(q){
+    q.answers.forEach(a=>{
+        const b=document.createElement("button");
+        b.className="choice";
+        b.innerText=a.t;
+        b.onclick=()=>select(b,a.c);
+        cEl.appendChild(b);
+    });
+}
+
+/* ========= LOVE TRAP ========= */
+function renderLoveTrap(){
+    let noTries=0;
+    const no=document.createElement("button");
+    no.innerText="Non"; no.className="choice"; no.id="noBtn";
+    const yes=document.createElement("button");
+    yes.innerText="Oui ❤️"; yes.className="choice"; yes.style.display="none";
+
+    no.onclick=()=>{
+        noTries++;
+        no.style.transform="translate("+(Math.random()*120-60)+"px,"+(Math.random()*80-40)+"px)";
+        if(noTries>=3){
+            yes.style.display="block";
+            comment.innerText='Je vois que tu ne veux vraiment pas cliquer sur "Non" 😏';
+        }
+    };
+    yes.onclick=()=>select(yes,true);
+
+    cEl.appendChild(no);
+    cEl.appendChild(yes);
+}
+
+/* ========= SLIDER ========= */
+function renderSlider(q){
+
+    const container = document.createElement("div");
+    container.className = "slider-container";
+
+    const input = document.createElement("input");
+    input.type = "range";
+    input.min = q.min;
+    input.max = q.max;
+    input.value = 50;
+    input.style.width = "100%";
+
+    const label = document.createElement("div");
+    label.style.marginTop = "10px";
+    label.style.fontWeight = "bold";
+
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.innerText = "Valider";
+
+    let virtualVal = 50;        // valeur réelle pouvant dépasser 100
+    let validated = false;
+    let broken = false;         // indique si on a dépassé 100
+
+    function updateLabel(){
+        label.innerText = "Valeur : " + Math.round(virtualVal) + "%";
+    }
+
+    updateLabel();
+
+    // Mouvement normal du slider
+    input.addEventListener("input", ()=>{
+        const realVal = parseInt(input.value);
+
+        if(!broken){
+            virtualVal += (realVal - virtualVal) * 0.4;
+        }
+
+        updateLabel();
+    });
+
+    // Permet d'aller au-delà de 100 avec la souris
+    input.addEventListener("mousedown", ()=>{
+        const move = (e)=>{
+
+            virtualVal += e.movementX * 2; // accélération
+
+            // Si on dépasse 100 pour la première fois
+            if(virtualVal >= 101){
+                broken = true;
+            }
+
+            // Si déjà cassé → on bloque seulement en dessous de 101
+            if(broken && virtualVal < 101){
+                virtualVal = 101;
+            }
+
+            updateLabel();
+        };
+
+        document.addEventListener("mousemove", move);
+
+        document.addEventListener("mouseup", ()=>{
+            document.removeEventListener("mousemove", move);
+        }, {once:true});
+    });
+
+    btn.addEventListener("click", ()=>{
+        if(validated) return;
+        validated = true;
+
+        if(virtualVal >= 100){
+            select(input,true);
+            comment.innerText="Je savais que tu irais aussi loin pour moi ! +1 ❤️";
+            comment.style.color="#28a745";
+        } else {
+            select(input,false);
+            comment.innerText="Tu ne m'aimes pas assez 😢";
+            comment.style.color="#6c757d";
+        }
+
+        btn.disabled = true;
+    });
+
+    container.appendChild(input);
+    container.appendChild(label);
+    container.appendChild(btn);
+    cEl.appendChild(container);
+}
+
+
+
+/* ========= RANKING ========= */
+function renderRanking(q){
+    const container = document.createElement("div");
+    container.style.maxHeight="60vh";
+    container.style.overflowY="auto";
+    container.style.display="flex";
+    container.style.flexDirection="column";
+    container.style.alignItems="center";
+    container.style.gap="10px";
+
+    const ul = document.createElement("ul");
+    ul.style.listStyle="none"; ul.style.padding="0"; ul.style.margin="0"; ul.style.width="100%";
+    const shuffled = [...q.items].sort(()=>Math.random()-0.5);
+
+    shuffled.forEach(item=>{
+        const li = document.createElement("li");
+        li.innerText=item;
+        li.draggable=true;
+        li.style.padding="12px 20px";
+        li.style.borderRadius="15px";
+        li.style.background="#ff6b81";
+        li.style.color="#fff";
+        li.style.fontWeight="600";
+        li.style.cursor="grab";
+        li.style.marginBottom="8px";
+        li.style.textAlign="center";
+
+        li.addEventListener("dragstart",(e)=>{ e.dataTransfer.setData("text/plain", item); li.style.opacity="0.5"; });
+        li.addEventListener("dragend",(e)=>{ li.style.opacity="1"; });
+        li.addEventListener("dragover",(e)=>{ e.preventDefault(); });
+        li.addEventListener("drop",(e)=>{
+            e.preventDefault();
+            const draggedItem = e.dataTransfer.getData("text/plain");
+            const draggedEl = Array.from(ul.children).find(el=>el.innerText===draggedItem);
+            const targetEl = li;
+            const draggedIndex = Array.from(ul.children).indexOf(draggedEl);
+            const targetIndex = Array.from(ul.children).indexOf(targetEl);
+            if(draggedIndex<targetIndex) ul.insertBefore(targetEl, draggedEl);
+            else ul.insertBefore(draggedEl, targetEl);
+        });
+        ul.appendChild(li);
+    });
+
+    container.appendChild(ul);
+
+    const btn = document.createElement("button");
+    btn.innerText="Valider ✅";
+    btn.className="choice";
+    btn.style.marginTop="15px";
+    btn.onclick=()=>{
+        if(answered) return;
+        answered=true;
+        const currentOrder = Array.from(ul.children).map(li=>li.innerText);
+        const correct = currentOrder.every((val,i)=>val===q.items[i]);
+        if(correct){ score++; scoreEl.innerText=score; comment.innerText="Bien joué ! ❤️ Tous les voyages sont dans le bon ordre."; comment.style.color="#28a745"; }
+        else{ comment.innerText="Hmm… l'ordre n'est pas correct 😅"; comment.style.color="#ff6b81"; }
+        next.disabled=false;
+    };
+
+    container.appendChild(btn);
+    cEl.appendChild(container);
+}
+
+/* ========= TIMED QCM (Question 5) ========= */
+function renderTimedQcm(q){
+
+    let timeLeft = q.time;
+    let timerEnded = false;
+
+    // Barre visuelle
+    const timerBar = document.createElement("div");
+    timerBar.className="timer-bar";
+
+    const timerProgress = document.createElement("div");
+    timerProgress.className="timer-progress";
+    timerProgress.style.transition = `width ${q.time}s linear`;
+
+    timerBar.appendChild(timerProgress);
+    cEl.appendChild(timerBar);
+
+    // Lancement animation
+    setTimeout(()=>{
+        timerProgress.style.width="0%";
+    },50);
+
+    // Affichage réponses
+    q.answers.forEach(a=>{
+        const b=document.createElement("button");
+        b.className="choice";
+        b.innerText=a.t;
+
+        b.onclick=()=>{
+            if(answered || timerEnded) return;
+
+            answered=true;
+            clearInterval(countdown);
+
+            if(a.c){
+                score++;
+                scoreEl.innerText=score;
+                b.style.background="#28a745";
+                comment.innerText="Bonne réponse ❤️";
+            } else {
+                b.style.background="#6c757d";
+                comment.innerText="Oups 😅";
+            }
+
+            next.disabled=false;
+        };
+
+        cEl.appendChild(b);
+    });
+
+    // Timer logique
+    const countdown = setInterval(()=>{
+        timeLeft--;
+
+        if(timeLeft<=0){
+            clearInterval(countdown);
+
+            if(!answered){
+                timerEnded=true;
+                answered=true;
+                comment.innerText="Trop tard ⏱️";
+                comment.style.color="#ff4757";
+                next.disabled=false;
+            }
+        }
+    },1000);
+}
+
+/* ========= RAPID TRUE / FALSE ========= */
+function renderRapidTrueFalse(q){
+
+    let currentIndex = 0;
+    let localAnswered = false;
+    let timer;
+
+    const container = document.createElement("div");
+    container.style.display="flex";
+    container.style.flexDirection="column";
+    container.style.gap="15px";
+
+    const statementEl = document.createElement("div");
+    statementEl.style.fontWeight="bold";
+    statementEl.style.fontSize="18px";
+    statementEl.style.minHeight="60px";
+
+    const timerBar = document.createElement("div");
+    timerBar.className="timer-bar";
+
+    const timerProgress = document.createElement("div");
+    timerProgress.className="timer-progress";
+
+    timerBar.appendChild(timerProgress);
+
+    const btnTrue = document.createElement("button");
+    btnTrue.className="choice";
+    btnTrue.innerText="VRAI";
+
+    const btnFalse = document.createElement("button");
+    btnFalse.className="choice";
+    btnFalse.innerText="FAUX";
+
+    container.appendChild(timerBar);
+    container.appendChild(statementEl);
+    container.appendChild(btnTrue);
+    container.appendChild(btnFalse);
+
+    cEl.appendChild(container);
+
+    function startTimer(){
+
+        let timeLeft = q.time;
+        timerProgress.style.transition = `width ${q.time}s linear`;
+        timerProgress.style.width = "100%";
+
+        setTimeout(()=>{ timerProgress.style.width="0%"; },50);
+
+        timer = setInterval(()=>{
+            timeLeft--;
+
+            if(timeLeft<=0){
+                clearInterval(timer);
+                nextStatement(null); // pas de réponse
+            }
+
+        },1000);
+    }
+
+    function nextStatement(answer){
+
+        clearInterval(timer);
+
+        const correct = q.statements[currentIndex].c;
+
+        if(answer !== null && answer === correct){
+            score++;
+            scoreEl.innerText = score;
+        }
+
+        currentIndex++;
+
+        if(currentIndex >= q.statements.length){
+            answered = true;
+            comment.innerText="Timer terminé ⚡";
+            next.disabled = false;
+            return;
+        }
+
+        loadStatement();
+    }
+
+    function loadStatement(){
+
+        localAnswered = false;
+
+        const s = q.statements[currentIndex];
+        statementEl.innerText = s.t;
+
+        startTimer();
+    }
+
+    btnTrue.onclick = ()=>{
+        if(answered) return;
+        nextStatement(true);
+    };
+
+    btnFalse.onclick = ()=>{
+        if(answered) return;
+        nextStatement(false);
+    };
+
+    loadStatement();
+}
+
+/* ========= SECRET CODE ========= */
+function renderSecretCode(q){
+
+    let entered = "";
+    let validated = false;
+
+    const display = document.createElement("div");
+    display.className="code-display";
+    display.innerText="----";
+
+    const keypad = document.createElement("div");
+    keypad.className="keypad";
+
+    function updateDisplay(){
+        display.innerText = entered.padEnd(4,"-");
+    }
+
+    function press(num){
+        if(validated) return;
+        if(entered.length >= 4) return;
+        entered += num;
+        updateDisplay();
+    }
+
+    function clearLast(){
+        if(validated) return;
+        entered = entered.slice(0,-1);
+        updateDisplay();
+    }
+
+    function validate(){
+        if(validated) return;
+        validated = true;
+
+        if(entered === q.code){
+            score++;
+            scoreEl.innerText = score;
+            comment.innerText="On se comprend ❤️";
+            comment.style.color="#28a745";
+        }else{
+            comment.innerText="Tu aurais pu l'avoir ...";
+            comment.style.color="#ff4757";
+        }
+
+        next.disabled = false;
+    }
+
+    // chiffres 1 à 9
+    for(let i=1;i<=9;i++){
+        const btn=document.createElement("button");
+        btn.className="key";
+        btn.innerText=i;
+        btn.onclick=()=>press(i.toString());
+        keypad.appendChild(btn);
+    }
+
+    // bouton effacer
+    const clearBtn=document.createElement("button");
+    clearBtn.className="key clear";
+    clearBtn.innerText="⌫";
+    clearBtn.onclick=clearLast;
+    keypad.appendChild(clearBtn);
+
+    // bouton 0
+    const zeroBtn=document.createElement("button");
+    zeroBtn.className="key";
+    zeroBtn.innerText="0";
+    zeroBtn.onclick=()=>press("0");
+    keypad.appendChild(zeroBtn);
+
+    // bouton valider
+    const validateBtn=document.createElement("button");
+    validateBtn.className="key validate";
+    validateBtn.innerText="Valider";
+    validateBtn.onclick=validate;
+    keypad.appendChild(validateBtn);
+
+    cEl.appendChild(display);
+    cEl.appendChild(keypad);
+}
+
+
+function renderHeartLock(q){
+
+    const container = document.createElement("div");
+    container.style.display="flex";
+    container.style.flexDirection="column";
+    container.style.alignItems="center";
+    container.style.gap="20px";
+    container.style.marginTop="15px";
+
+    // 🔒 Serrure
+    const lock = document.createElement("div");
+    lock.innerHTML = "🔒";
+    lock.style.fontSize="80px";
+    lock.style.transition="all 0.6s ease";
+    lock.style.filter="drop-shadow(0 0 10px rgba(255,107,129,0.4))";
+
+    container.appendChild(lock);
+
+    // Réponses
+    q.answers.forEach(a=>{
+        const b=document.createElement("button");
+        b.className="choice";
+        b.innerText=a.t;
+
+        b.onclick=()=>{
+            if(answered) return;
+
+            answered=true;
+
+            if(a.c){
+                score++;
+                scoreEl.innerText=score;
+
+                // Animation ouverture
+                lock.innerHTML="🔓";
+                lock.style.transform="scale(1.2)";
+                lock.style.filter="drop-shadow(0 0 25px rgba(255,0,100,0.8))";
+
+                comment.innerText="Toujours toi ❤️";
+                comment.style.color="#28a745";
+
+                confetti({
+                    particleCount:120,
+                    spread:100,
+                    origin:{y:0.6}
+                });
+
+            } else {
+                b.style.background="#6c757d";
+                comment.innerText="Pas exactement… réfléchis bien";
+                comment.style.color="#ff6b81";
+            }
+
+            next.disabled=false;
+        };
+
+        container.appendChild(b);
+    });
+
+    cEl.appendChild(container);
+}
+
+
+
+
+
+/* ========= SELECT ========= */
+function select(btn,correct){
+    if(answered) return;
+    answered=true;
+    if(correct){score++; scoreEl.innerText=score; btn.style.background="#28a745"; comment.innerText="Bonne réponse ❤️";}
+    else{btn.style.background="#6c757d"; comment.innerText="Hmm… pas sûr 😜";}
+    next.disabled=false;
+}
+
+/* ========= NEXT ========= */
+next.onclick=()=>{
+    index++;
+    if(index>=questions.length) finish();
+    else render();
+};
+
+/* ========= FIN ========= */
+function finish(){
+    qEl.innerText="Résultat final ❤️";
+    gif.style.display="none";
+    cEl.innerHTML=`<h3 id="result-final">${score}/${questions.length+2} bonnes réponses</h3>`;
+    next.style.display="none";
+
+    comment.innerText = "";
+
+    confetti({particleCount:180,spread:120,origin:{y:0.6}});
+}
+
+render();
+</script>
+
+{% endblock %}

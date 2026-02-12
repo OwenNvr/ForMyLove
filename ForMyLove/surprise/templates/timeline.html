@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<style>
+
+/* On enlève le centrage vertical pour timeline */
+.main-wrapper {
+    display: block !important;
+}
+
+/* Swiper fullscreen */
+.storySwiper {
+    width: 100vw;
+    height: 100vh;
+}
+
+/* Slides */
+.slide {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    padding:60px;
+    text-align:center;
+}
+
+/* ================= TEXT ================= */
+
+.text-slide {
+    background: rgba(255,255,255,0.6);
+    backdrop-filter: blur(20px);
+    border-radius: 30px;
+    padding: 60px;
+    max-width: 900px;
+    width: 80%;
+    box-shadow: 0 25px 70px rgba(0,0,0,0.2);
+    opacity: 0;
+    transform: translateY(40px);
+    transition: all 0.8s ease;
+}
+
+.swiper-slide-active .text-slide {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.text-slide h2 {
+    font-size: 2.5rem;
+    color: #b83260;
+}
+
+.text-slide p {
+    font-size: 1.3rem;
+    margin-top: 25px;
+    color: #4a4a4a;
+}
+
+/* ================= PHOTOS ================= */
+
+.photo-slide img {
+    max-width: 75%;
+    max-height: 80%;
+    border-radius: 25px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.35);
+    transition: transform 0.6s ease;
+}
+
+.photo-slide img:hover {
+    transform: scale(1.05);
+}
+
+/* ================= NAVIGATION ================= */
+
+.swiper-button-next,
+.swiper-button-prev {
+    color: #b83260;
+    width: 70px;
+    height: 70px;
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(10px);
+    border-radius: 50%;
+    transition: 0.3s;
+}
+
+.swiper-button-next:hover,
+.swiper-button-prev:hover {
+    transform: scale(1.15);
+}
+
+/* Bouton retour */
+.retour {
+    position:fixed;
+    top:20px;
+    left:20px;
+    z-index:10;
+}
+
+.retour button {
+    border-radius: 30px;
+    padding:10px 20px;
+    border:none;
+    background: rgba(255,255,255,0.6);
+    color:#b83260;
+    font-weight:600;
+}
+
+.retour button:hover {
+    transform: scale(1.05);
+}
+
+</style>
+
+<a href="/" class="retour">
+    <button type="button" class="btn btn-danger btn-lg shadow">
+        Retour
+    </button>
+</a>
+
+<div class="swiper storySwiper">
+<div class="swiper-wrapper">
+
+<!-- TEXTE 1 -->
+<div class="swiper-slide slide">
+<div class="text-slide">
+<h2>Quand notre histoire a commencé…</h2>
+<p>Bon ce n'est pas notre première Saint-Valentin, mais c'est tout comme ;)</p>
+</div>
+</div>
+
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/1.JPG' %}"></div>
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/2.JPG' %}"></div>
+
+<div class="swiper-slide slide">
+<div class="text-slide">
+<h2>Nos retrouvailles après 5 mois ✈️</h2>
+<p>J'étais tellement heureux de te retrouver !!!</p>
+</div>
+</div>
+
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/3.JPG' %}"></div>
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/4.JPG' %}"></div>
+
+<div class="swiper-slide slide">
+<div class="text-slide">
+<h2>Ca faisait déjà 2 ans qu'on était ensemble</h2>
+<p>Et mon amour pour toi n'a pas du tout changé, au contraire il était encore plus fort ❤️<br>
+PS: Il était super bon ce restaurant, on devrait peut-être y retourner</p>
+</div>
+</div>
+
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/5.JPG' %}"></div>
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/6.JPG' %}"></div>
+
+<div class="swiper-slide slide">
+<div class="text-slide">
+<h2>On avait préparé gros pour cette Saint-Valentin</h2>
+<p>Parti pour l'Andalousie, il faisait chaud et j'étais avec toi. Que demander de plus 😘<br>
+Après une année difficile, on en avait besoin</p>
+</div>
+</div>
+
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/7.JPG' %}"></div>
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/8.JPG' %}"></div>
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/9.JPG' %}"></div>
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/10.JPG' %}"></div>
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/11.JPG' %}"></div>
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/12.JPG' %}"></div>
+
+<div class="swiper-slide slide">
+<div class="text-slide">
+<h2>Rentrer dans la vie active ça se fête directement non ?</h2>
+<p>Seulement 2 jours après avoir commencé mon travail ;)<br>
+J'ai adoré cette Saint-Valentin avec toi mon amour 💕<br><br>
+PS: Ne fais pas attention à ma coupe de cheveux</p>
+</div>
+</div>
+
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/13.JPG' %}"></div>
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/14.JPG' %}"></div>
+<div class="swiper-slide slide photo-slide"><img src="{% static 'img/15.JPG' %}"></div>
+
+<div class="swiper-slide slide">
+<div class="text-slide">
+<h2>Ca fait déjà 5 ans, mais j'ai toujours l'impression que ce n'est que le début</h2>
+<p>Je t'aime de tout mon coeur et je ne souhaite qu'une chose, c'est de pouvoir te rendre heureuse toute ma vie<br><br>
+Tu es la meilleure des copines ne change pas ❤️
+</p>
+</div>
+</div>
+
+</div>
+
+<div class="swiper-button-next"></div>
+<div class="swiper-button-prev"></div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+    new Swiper(".storySwiper", {
+        effect: "fade",
+        speed: 900,
+        grabCursor: true,
+        fadeEffect: { crossFade: true },
+        navigation: {
+            nextEl: ".swiper-button-next",
+            prevEl: ".swiper-button-prev"
+        }
+    });
+});
+</script>
+
+{% endblock %}

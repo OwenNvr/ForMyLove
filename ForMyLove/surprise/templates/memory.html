@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<style>
+/* ===== Body & Background ===== */
+body, html {
+    margin: 0;
+    padding: 0;
+    font-family: system-ui;
+    background: linear-gradient(135deg, #f5e6e8, #fdf7ea);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    overflow-x: hidden;
+}
+
+
+h1 {
+    margin: 60px 0 10px;
+    font-size: 2.4rem;
+    text-align: center;
+    color: #ff6b81;
+}
+
+p {
+    margin-bottom: 30px;
+    font-size: 1.2rem;
+    text-align: center;
+}
+
+/* ===== Grid ===== */
+.memory-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 140px);
+    grid-auto-rows: 180px;
+    gap: 20px;
+    justify-content: center;
+}
+
+/* ===== Cards 3D ===== */
+.card {
+    width: 140px;
+    height: 180px;
+    perspective: 1000px;
+    cursor: pointer;
+}
+
+.inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+}
+
+.card.flip .inner {
+    transform: rotateY(180deg);
+}
+
+.face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    backface-visibility: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 36px;
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.front {
+    background: #ccc; /* gris pour face avant */
+}
+
+.back {
+    transform: rotateY(180deg);
+    background: #fff;
+}
+
+.back img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+/* ===== Message ===== */
+#message {
+    margin-top: 20px;
+    font-size: 20px;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* ===== Countries (grisés puis rouge) ===== */
+#countries {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 30px 0 60px 0;
+}
+
+.country {
+    width: 60px;
+    height: 40px;
+    background-color: #ccc;
+    color: #fff;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 18px;
+    transition: all 0.4s;
+}
+
+.country.unlocked {
+    background-color: #ff6b81;
+    color: #fff;
+}
+
+/* Bouton retour */
+.retour {
+    position:fixed;
+    top:20px;
+    left:20px;
+    z-index:10;
+}
+
+.retour button {
+    border-radius: 30px;
+    padding:10px 20px;
+    border:none;
+    background: rgba(255,255,255,0.6);
+    color:#b83260;
+    font-weight:600;
+}
+
+.retour button:hover {
+    transform: scale(1.05);
+}
+
+</style>
+
+<!-- BOUTON RETOUR -->
+<a href="/" class="retour">
+    <button type="button" class="btn btn-danger btn-lg shadow">
+        Retour
+    </button>
+</a>
+
+<h1>Retrouve nos souvenirs de voyage 💕</h1>
+
+<div class="memory-grid" id="grid"></div>
+
+<div id="message"></div>
+
+<!-- Drapeaux / pays -->
+<div id="countries">
+    <div id="italy" class="country">IT</div>
+    <div id="spain" class="country">ES</div>
+    <div id="thailand" class="country">TH</div>
+    <div id="korea" class="country">KR</div>
+    <div id="iceland" class="country">IS</div>
+    <div id="sweden" class="country">SE</div>
+    <div id="denmark" class="country">DK</div>
+</div>
+
+<script>
+/* ========= IMAGES ========= */
+const images = [
+    "{% static 'img/memory/1.jpg' %}",
+    "{% static 'img/memory/2.jpg' %}",
+    "{% static 'img/memory/3.jpg' %}",
+    "{% static 'img/memory/4.jpg' %}",
+    "{% static 'img/memory/5.jpg' %}",
+    "{% static 'img/memory/6.jpg' %}",
+    "{% static 'img/memory/7.jpg' %}",
+    "{% static 'img/memory/8.jpg' %}"
+];
+
+/* ========= SETUP ========= */
+const grid = document.getElementById("grid");
+let cards = [...images, ...images]; // doublon pour paires
+cards.sort(() => Math.random() - 0.5);
+
+let first = null;
+let second = null;
+let lock = false;
+let matches = 0;
+
+/* ========= CREATE CARDS ========= */
+cards.forEach(src => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.src = src;
+    card.innerHTML = `
+        <div class="inner">
+            <div class="face front">💛</div>
+            <div class="face back"><img src="${src}"></div>
+        </div>
+    `;
+    card.onclick = () => flip(card);
+    grid.appendChild(card);
+});
+
+/* ========= GAME LOGIC ========= */
+function flip(card){
+    if(lock || card === first || card.classList.contains("matched"))
+        return;
+
+    card.classList.add("flip");
+
+    if(!first){
+        first = card;
+        return;
+    }
+
+    second = card;
+    lock = true;
+
+    if(first.dataset.src === second.dataset.src){
+        first.classList.add("matched");
+        second.classList.add("matched");
+
+        matches++;
+        unlockFlag(first.dataset.src);
+        reset();
+
+        if(matches === images.length){
+            document.getElementById("message").innerText = "🎉 Bravo ! Et il nous reste encore tellement de pays à découvrir ❤️";
+        }
+    } else {
+        setTimeout(() => {
+            first.classList.remove("flip");
+            second.classList.remove("flip");
+            reset();
+        }, 900);
+    }
+}
+
+function reset(){
+    first = null;
+    second = null;
+    lock = false;
+}
+
+/* ========= UNLOCK FLAGS ========= */
+function unlockFlag(src){
+    const map = {
+        "{% static 'img/memory/1.jpg' %}": "italy",
+        "{% static 'img/memory/2.jpg' %}": "spain",
+        "{% static 'img/memory/3.jpg' %}": "thailand",
+        "{% static 'img/memory/4.jpg' %}": "korea",
+        "{% static 'img/memory/5.jpg' %}": "iceland",
+        "{% static 'img/memory/6.jpg' %}": "sweden",
+        "{% static 'img/memory/8.jpg' %}": "sweden",
+        "{% static 'img/memory/7.jpg' %}": "denmark"
+    };
+    const id = map[src];
+    if(id) document.getElementById(id).classList.add("unlocked");
+}
+</script>
+
+{% endblock %}

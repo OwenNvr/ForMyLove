@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+body, html {
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, sans-serif;
+    background: linear-gradient(135deg,#f5e6e8,#fdf7ea);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.roulette-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 600px;
+    text-align: center;
+    padding: 20px;
+}
+
+.roulette-container h2 {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    color: #ff6b81;
+}
+
+.roulette-container p {
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.wheel-wrapper {
+    position: relative;
+    width: 90vw;
+    max-width: 500px;
+}
+
+#wheelCanvas {
+    width: 100%;
+    height: auto;
+    border-radius: 50%;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    background: #fff;
+}
+
+#pointer {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-top: 30px solid #ff4757;
+    z-index: 10;
+}
+
+#spin-btn {
+    margin-top: 25px;
+    padding: 15px 30px;
+    font-size: 16px;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(45deg,#ff6b81,#ff4757);
+    color: white;
+    font-weight: bold;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.25);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+#spin-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+}
+
+#result {
+    margin-top: 20px;
+    font-size: 18px;
+    font-weight: bold;
+    min-height: 24px;
+}
+
+.confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    background: gold;
+    z-index: 999;
+    pointer-events: none;
+    opacity: 0.9;
+    border-radius: 50%;
+}
+
+/* Bouton retour */
+.retour {
+    position:fixed;
+    top:20px;
+    left:20px;
+    z-index:10;
+}
+
+.retour button {
+    border-radius: 30px;
+    padding:10px 20px;
+    border:none;
+    background: rgba(255,255,255,0.6);
+    color:#b83260;
+    font-weight:600;
+}
+
+.retour button:hover {
+    transform: scale(1.05);
+}
+
+</style>
+
+<a href="/" class="retour">
+    <button type="button" class="btn btn-danger btn-lg shadow">
+        Retour
+    </button>
+</a>
+
+<div class="roulette-container">
+    <h2>Roulette de surprises 🎡</h2>
+
+    <div class="wheel-wrapper">
+        <canvas id="wheelCanvas" width="500" height="500"></canvas>
+        <div id="pointer"></div>
+    </div>
+
+    <button id="spin-btn">🎡 Tourner la roue !</button>
+    <div id="result"></div>
+</div>
+
+<script>
+// ===== ITEMS & COULEURS =====
+const items = [
+    "🤗 Un câlin maintenant !",
+    "💌 Un bisou !",
+    "😂 Fais-moi rire !",
+    "🎶 Danse avec moi !",
+    "📝 On se dit un mot doux",
+    "📸 Un selfie drôle ensemble",
+    "😍 Regarde-moi dans les yeux"
+];
+
+const colors = [
+    "#ff6b81","#ff9a76","#ffcd75","#70c1b3",
+    "#6a2c70","#355c7d","#f67280","#c06c84"
+];
+
+// ===== CANVAS & WHEEL =====
+const canvas = document.getElementById("wheelCanvas");
+const ctx = canvas.getContext("2d");
+let size = canvas.width;
+let center = size/2;
+const segmentCount = items.length;
+const anglePerSegment = 2*Math.PI/segmentCount;
+let rotation = 0;
+
+// Dessiner la roue
+function drawWheel() {
+    for(let i=0;i<segmentCount;i++){
+        ctx.beginPath();
+        ctx.moveTo(center,center);
+        ctx.arc(center,center,center-5,i*anglePerSegment + rotation,(i+1)*anglePerSegment + rotation);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        ctx.strokeStyle="#fff";
+        ctx.lineWidth=2;
+        ctx.stroke();
+        ctx.closePath();
+
+        // Texte
+        ctx.save();
+        ctx.translate(center,center);
+        ctx.rotate(i*anglePerSegment + anglePerSegment/2 + rotation);
+        ctx.textAlign="right";
+        ctx.fillStyle="#fff";
+        ctx.font="bold 14px Arial";
+        ctx.fillText(items[i], center-10,5);
+        ctx.restore();
+    }
+}
+drawWheel();
+
+// ===== CONFETTI =====
+function createConfetti() {
+    const conf = document.createElement("div");
+    conf.className="confetti";
+    conf.style.left = Math.random()*window.innerWidth + "px";
+    conf.style.top = "-10px";
+    conf.style.width = conf.style.height = (Math.random()*8+4) + "px";
+    document.body.appendChild(conf);
+    let dy = Math.random()*3+2;
+    let dx = (Math.random()-0.5)*2;
+    function fall(){
+        const top = parseFloat(conf.style.top);
+        const left = parseFloat(conf.style.left);
+        if(top<window.innerHeight){
+            conf.style.top = top+dy+"px";
+            conf.style.left = left+dx+"px";
+            requestAnimationFrame(fall);
+        } else {
+            conf.remove();
+        }
+    }
+    fall();
+}
+
+// ===== FLASH LIGHT =====
+function flash() {
+    const flashDiv = document.createElement("div");
+    flashDiv.style.position="fixed";
+    flashDiv.style.top=0;
+    flashDiv.style.left=0;
+    flashDiv.style.width="100%";
+    flashDiv.style.height="100%";
+    flashDiv.style.background="white";
+    flashDiv.style.opacity="0.3";
+    flashDiv.style.zIndex=999;
+    flashDiv.style.pointerEvents="none";
+    document.body.appendChild(flashDiv);
+    setTimeout(()=>flashDiv.remove(), 80);
+}
+
+// ===== SPIN WHEEL =====
+let spinning=false;
+document.getElementById("spin-btn").addEventListener("click",()=>{
+    if(spinning) return;
+    spinning=true;
+    document.getElementById("result").innerText="";
+
+    const spins = Math.floor(Math.random()*360)+720;
+    const duration = 5000;
+    const start = performance.now();
+    const initialRotation = rotation;
+
+    function animate(now){
+        const elapsed = now - start;
+        const progress = Math.min(elapsed/duration,1);
+        const eased = 1 - Math.pow(1-progress,3);
+        rotation = initialRotation + spins*(Math.PI/180)*eased;
+        ctx.clearRect(0,0,size,size);
+        drawWheel();
+        flash();
+        createConfetti();
+        if(progress<1) requestAnimationFrame(animate);
+        else {
+            const actualRotation = rotation % (2*Math.PI);
+            const pointerAngle = (3*Math.PI/2 - actualRotation + 2*Math.PI) % (2*Math.PI);
+            const finalIndex = Math.floor(pointerAngle/anglePerSegment) % segmentCount;
+            document.getElementById("result").innerText = items[finalIndex];
+            spinning=false;
+        }
+    }
+    requestAnimationFrame(animate);
+});
+
+// ===== REDIMENSIONNER =====
+function resizeCanvas(){
+    const wrapper = canvas.parentElement;
+    const w = wrapper.offsetWidth;
+    canvas.width=w;
+    canvas.height=w;
+    size=canvas.width;
+    center=size/2;
+    drawWheel();
+}
+window.addEventListener('resize',resizeCanvas);
+resizeCanvas();
+</script>
+
+{% endblock %}
